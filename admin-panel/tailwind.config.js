@@ -9,11 +9,14 @@
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    "./src/**/*.{js,jsx,ts,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        primary: "#7C3AED", // purple (you can tweak)
+        primaryDark: "#6D28D9"
+      }
+    },
   },
   plugins: [],
 }

@@ -10,6 +10,8 @@ export default function Navbar() {
       <Link to="/team">👥</Link>
       <Link to="/meeting">📅</Link>
       <Link to="/referral">🤝</Link>
+      <Link to="/reports">📊</Link>
+      <Link to="/admin">👑</Link>
       <button onClick={logout}>🚪</button>
     </div>
   );
