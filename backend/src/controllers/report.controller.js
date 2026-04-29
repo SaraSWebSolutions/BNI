@@ -6,19 +6,18 @@ exports.getReport = async (req, res) => {
   try {
     const { teamId, startDate, endDate } = req.query;
 
-    if (!teamId || !startDate || !endDate) {
-      return res.status(400).json({
-        message: "Missing filters"
-      });
+    const filter = {};
+
+    if (teamId) {
+      filter.team = teamId;
     }
 
-    const filter = {
-      team: teamId,
-      createdAt: {
+    if (startDate && endDate) {
+      filter.createdAt = {
         $gte: new Date(startDate),
         $lte: new Date(endDate),
-      },
-    };
+      };
+    }
 
     const referrals = await Referral.find(filter);
 
@@ -49,11 +48,16 @@ exports.getReport = async (req, res) => {
       chartData[date].tyfcb += r.tyfcbValue || 0;
     });
 
+    const meetingCount = await Meeting.countDocuments(teamId ? { team: teamId } : {});
+    const teamCount = await Team.countDocuments();
+
     return res.json({
       totals: {
         totalReferrals,
         totalVisitors,
-        totalTYFCB
+        totalTYFCB,
+        meetingCount,
+        teamCount,
       },
       chart: Object.keys(chartData).map(date => ({
         date,
@@ -64,7 +68,7 @@ exports.getReport = async (req, res) => {
   } catch (err) {
     return res.status(500).json({
       message: "Report generation failed",
-      error: err.message
+      error: err.message,
     });
   }
 };
