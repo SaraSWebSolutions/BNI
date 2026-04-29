@@ -16,9 +16,9 @@ export default function CreateCaptain() {
     }
     setLoading(true);
     try {
-      await API.post("/captain/create", { name, mobile, email });
+      await API.post("/team/captain-create", { name, mobile, email });
       alert("Captain created");
-      navigate("/dashboard");
+      navigate("/");
     } catch (err) {
       alert("Failed to create captain");
     } finally {

@@ -1,9 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, use } from "react";
 import API from "../api/axios";
 import BackButton from "../components/BackButton";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function CreateTeam() {
+  const { user } = useAuth();
+
   const [name, setName] = useState("");
   const [users, setUsers] = useState([]);
   const [captain, setCaptain] = useState("");
@@ -11,15 +14,31 @@ export default function CreateTeam() {
 
   const navigate = useNavigate();
 
+  // useEffect(() => {
+  //   if (user.role === "USER") {
+  //     alert("Access Denied");
+  //     navigate("/");
+  //   }
+  // }, [user, navigate]);
+
   useEffect(() => {
-    API.get("/users").then(res => setUsers(res.data));
+    const fetchUsers = async () => {
+      try {
+        const res = await API.get("/users");
+
+        const captains = res.data.filter((u) => u.role === "CAPTAIN");
+
+        setUsers(captains);
+      } catch (err) {
+        alert("Failed to fetch users");
+      }
+    };
+    fetchUsers();
   }, []);
 
   const toggleMember = (id) => {
-    setMembers(prev =>
-      prev.includes(id)
-        ? prev.filter(m => m !== id)
-        : [...prev, id]
+    setMembers((prev) =>
+      prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id],
     );
   };
 
@@ -31,12 +50,11 @@ export default function CreateTeam() {
       await API.post("/team", {
         name,
         captain,
-        members
+        members,
       });
 
       alert("Team Created");
       navigate("/team");
-
     } catch (err) {
       alert(err.response?.data?.message || "Error");
     }
@@ -44,7 +62,6 @@ export default function CreateTeam() {
 
   return (
     <div className="p-4 space-y-4">
-
       <BackButton title="Create Team" />
 
       <input
@@ -59,28 +76,12 @@ export default function CreateTeam() {
         onChange={(e) => setCaptain(e.target.value)}
       >
         <option value="">Select Captain</option>
-        {users.map(u => (
+        {users.map((u) => (
           <option key={u._id} value={u._id}>
-            {u.mobile}
+            {u.name} ({u.mobile})
           </option>
         ))}
       </select>
-
-      {/* Members */}
-      <div className="space-y-2">
-        <p className="font-semibold">Select Members</p>
-
-        {users.map(u => (
-          <label key={u._id} className="flex gap-2">
-            <input
-              type="checkbox"
-              checked={members.includes(u._id)}
-              onChange={() => toggleMember(u._id)}
-            />
-            {u.mobile}
-          </label>
-        ))}
-      </div>
 
       <button
         className="w-full bg-primary text-white p-3 rounded-lg"
@@ -88,7 +89,6 @@ export default function CreateTeam() {
       >
         Create Team
       </button>
-
     </div>
   );
 }

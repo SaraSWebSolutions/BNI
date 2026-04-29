@@ -11,22 +11,22 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  CartesianGrid
+  CartesianGrid,
 } from "recharts";
 import Navbar from "../components/Navbar";
 import { useNavigate } from "react-router-dom";
 
 export default function Dashboard() {
-
+  const user = JSON.parse(localStorage.getItem("user") || "null");
   const [report, setReport] = useState({
     totals: {
       totalReferrals: 10,
       totalVisitors: 20,
       totalTYFCB: 15,
       meetingCount: 5,
-      teamCount: 6
+      teamCount: 6,
     },
-    chart: []
+    chart: [],
   });
 
   const [loading, setLoading] = useState(true);
@@ -42,13 +42,12 @@ export default function Dashboard() {
     fetchReport();
   }, []);
 
-
   const fetchReport = async () => {
     try {
       setLoading(true);
 
       const res = await API.get("/report/dashboard", {
-        params: { teamId, startDate, endDate }
+        params: { teamId, startDate, endDate },
       });
 
       setReport(res.data);
@@ -90,19 +89,28 @@ export default function Dashboard() {
 
   return (
     <div className="p-4 space-y-4">
-
-      <div className="flex justify-end p-4">
+      {/* <div className="flex justify-end p-4">
         <button
           className="bg-blue-600 text-white px-4 py-2 rounded"
           onClick={() => navigate("/create-captain")}
         >
           Create Captain
         </button>
-      </div>
+      </div> */}
+
+      {user?.role === "ADMIN" && (
+        <div className="flex justify-end p-4">
+          <button
+            className="bg-blue-600 text-white px-4 py-2 rounded"
+            onClick={() => navigate("/captain-create")}
+          >
+            + Create Captain
+          </button>
+        </div>
+      )}
 
       {/* 🔷 FILTERS */}
       <div className="bg-white p-3 rounded shadow space-y-2">
-
         <input
           placeholder="Team ID"
           className="border p-2 w-full"
@@ -139,7 +147,6 @@ export default function Dashboard() {
         <SummarySkeleton />
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-
           <div className="bg-white p-3 rounded shadow text-center">
             <p className="text-gray-500">Referrals</p>
             <h2 className="text-xl font-bold">
@@ -149,32 +156,23 @@ export default function Dashboard() {
 
           <div className="bg-white p-3 rounded shadow text-center">
             <p className="text-gray-500">Visitors</p>
-            <h2 className="text-xl font-bold">
-              {report.totals.totalVisitors}
-            </h2>
+            <h2 className="text-xl font-bold">{report.totals.totalVisitors}</h2>
           </div>
 
           <div className="bg-white p-3 rounded shadow text-center">
             <p className="text-gray-500">TYFCB</p>
-            <h2 className="text-xl font-bold">
-              {report.totals.totalTYFCB}
-            </h2>
+            <h2 className="text-xl font-bold">{report.totals.totalTYFCB}</h2>
           </div>
 
           <div className="bg-white p-3 rounded shadow text-center">
             <p className="text-gray-500">Meetings</p>
-            <h2 className="text-xl font-bold">
-              {report.totals.meetingCount}
-            </h2>
+            <h2 className="text-xl font-bold">{report.totals.meetingCount}</h2>
           </div>
 
           <div className="bg-white p-3 rounded shadow text-center">
             <p className="text-gray-500">Teams</p>
-            <h2 className="text-xl font-bold">
-              {report.totals.teamCount}
-            </h2>
+            <h2 className="text-xl font-bold">{report.totals.teamCount}</h2>
           </div>
-
         </div>
       )}
 
@@ -183,9 +181,7 @@ export default function Dashboard() {
         <ChartSkeleton />
       ) : (
         <div className="bg-white p-3 rounded shadow mt-4">
-          <h2 className="font-bold mb-2">
-            Referral → Visitor Conversion
-          </h2>
+          <h2 className="font-bold mb-2">Referral → Visitor Conversion</h2>
 
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -193,16 +189,16 @@ export default function Dashboard() {
                 data={[
                   {
                     name: "Visitors (Converted)",
-                    value: report.totals.totalVisitors || 0
+                    value: report.totals.totalVisitors || 0,
                   },
                   {
                     name: "Not Converted",
                     value: Math.max(
                       (report.totals.totalReferrals || 0) -
-                      (report.totals.totalVisitors || 0),
-                      0
-                    )
-                  }
+                        (report.totals.totalVisitors || 0),
+                      0,
+                    ),
+                  },
                 ]}
                 cx="50%"
                 cy="50%"
@@ -223,10 +219,9 @@ export default function Dashboard() {
             Conversion Rate:{" "}
             {report.totals.totalReferrals
               ? (
-                (report.totals.totalVisitors /
-                  report.totals.totalReferrals) *
-                100
-              ).toFixed(2)
+                  (report.totals.totalVisitors / report.totals.totalReferrals) *
+                  100
+                ).toFixed(2)
               : 0}
             %
           </div>

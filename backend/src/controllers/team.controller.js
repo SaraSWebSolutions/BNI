@@ -1,5 +1,6 @@
 const Team = require("../models/Team");
 const Referral = require("../models/Referral");
+const User = require("../models/User");
 
 exports.createTeam = async (req, res) => {
   try {
@@ -8,7 +9,7 @@ exports.createTeam = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       message: "Create team failed",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -30,13 +31,12 @@ exports.getTeams = async (req, res) => {
 
     res.json({
       data: teams,
-      total
+      total,
     });
-
   } catch (error) {
     res.status(500).json({
       message: "Fetch teams failed",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -44,46 +44,39 @@ exports.getTeams = async (req, res) => {
 exports.getTeamById = async (req, res) => {
   try {
     const team = await Team.findById(req.params.id)
-    .populate("captain", "name mobile")
-    .populate("members", "name mobile")
-    .populate("members.user", "name mobile");
-  
+      .populate("captain", "name mobile")
+      .populate("members", "name mobile")
+      .populate("members.user", "name mobile");
 
     if (!team) {
       return res.status(404).json({ message: "Team not found" });
     }
 
     res.json(team);
-
   } catch (error) {
     res.status(500).json({
       message: "Fetch failed",
-      error: error.message
+      error: error.message,
     });
   }
 };
 
 exports.updateTeam = async (req, res) => {
   try {
-    const team = await Team.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      {
-        returnDocument: "after",
-        runValidators: true
-      }
-    );
+    const team = await Team.findByIdAndUpdate(req.params.id, req.body, {
+      returnDocument: "after",
+      runValidators: true,
+    });
 
     if (!team) {
       return res.status(404).json({ message: "Team not found" });
     }
 
     res.json(team);
-
   } catch (error) {
     res.status(500).json({
       message: "Update failed",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -97,11 +90,10 @@ exports.deleteTeam = async (req, res) => {
     }
 
     res.json({ message: "Team deleted" });
-
   } catch (error) {
     res.status(500).json({
       message: "Delete failed",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -120,7 +112,7 @@ exports.getTeamReport = async (req, res) => {
     let totalVisitors = 0;
     let totalTYFCB = 0;
 
-    referrals.forEach(r => {
+    referrals.forEach((r) => {
       totalRef += r.referrals || 0;
       totalVisitors += r.visitors || 0;
       totalTYFCB += r.tyfcbValue || 0;
@@ -129,67 +121,180 @@ exports.getTeamReport = async (req, res) => {
     res.json({
       totalRef,
       totalVisitors,
-      totalTYFCB
+      totalTYFCB,
     });
-
   } catch (error) {
     res.status(500).json({
       message: "Report failed",
-      error: error.message
+      error: error.message,
     });
   }
 };
 
 exports.assignCaptain = async (req, res) => {
-  const { teamId, userId } = req.body;
+  try {
+    const { teamId, userId } = req.body;
 
-  const team = await Team.findByIdAndUpdate(
-    teamId,
-    {
-      captain: userId
-    },
-    { returnDocument: "after" }
-  );
+    if (!teamId || !userId) {
+      return res.status(400).json({ message: "teamId & userId required" });
+    }
 
-  res.json(team);
+    const team = await Team.findByIdAndUpdate(
+      teamId,
+      { captain: userId },
+      { returnDocument: "after" },
+    );
+
+    res.json(team);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+exports.createMember = async (req, res) => {
+  try {
+    const { name, mobile } = req.body;
+
+    if (!name || !mobile) {
+      return res.status(400).json({ message: "All fields required" });
+    }
+
+    const existing = await User.findOne({ mobile });
+
+    if (existing) {
+      return res.status(400).json({ message: "User already exists" });
+    }
+
+    const user = await User.create({ name, mobile });
+
+    res.json(user);
+
+  } catch (err) {
+    res.status(500).json({
+      message: "Create member failed",
+      error: err.message
+    });
+  }
 };
 
 exports.addMember = async (req, res) => {
-  const { teamId, userId } = req.body;
+  try {
+    const { teamId, userId } = req.body;
 
-  const team = await Team.findById(teamId);
+    const team = await Team.findById(teamId);
 
-  // prevent duplicate
-  const exists = team.members.find(
-    m => m.user.toString() === userId
-  );
+    if (!team) {
+      return res.status(404).json({ message: "Team not found" });
+    }
 
-  if (exists) {
-    return res.status(400).json({ message: "Already a member" });
+    const exists = team.members.find(
+      m => m.user.toString() === userId
+    );
+
+    if (exists) {
+      return res.status(400).json({ message: "Already a member" });
+    }
+
+    team.members.push({
+      user: userId,
+      role: "MEMBER"
+    });
+
+    await team.save();
+
+    res.json(team);
+
+  } catch (err) {
+    res.status(500).json({
+      message: "Add member failed",
+      error: err.message
+    });
   }
-
-  team.members.push({
-    user: userId,
-    role: "MEMBER"
-  });
-
-  await team.save();
-
-  res.json(team);
 };
 
 exports.removeMember = async (req, res) => {
-  const { teamId, userId } = req.body;
+  try {
+    const { teamId, userId } = req.body;
 
-  const team = await Team.findById(teamId);
+    const team = await Team.findById(teamId);
 
-  team.members = team.members.filter(
-    m => m.user.toString() !== userId
-  );
+    if (!team) {
+      return res.status(404).json({ message: "Team not found" });
+    }
 
-  await team.save();
+    team.members = team.members.filter((m) => m.user.toString() !== userId);
 
-  res.json(team);
+    await team.save();
+
+    res.json({
+      message: "Member removed",
+      data: team,
+    });
+  } catch (err) {
+    res.status(500).json({
+      message: "Remove member failed",
+      error: err.message,
+    });
+  }
+};
+
+exports.updateMember = async (req, res) => {
+  try {
+    const { name, mobile } = req.body;
+
+    const user = await User.findByIdAndUpdate(
+      req.params.userId,
+      { name, mobile },
+      { returnDocument: "after" }
+    );
+
+    res.json(user);
+
+  } catch (err) {
+    res.status(500).json({
+      message: "Update failed",
+      error: err.message
+    });
+  }
+};
+
+exports.getTeamMembers = async (req, res) => {
+  try {
+    const team = await Team.findById(req.params.id)
+      .populate("members.user", "name mobile");
+
+    if (!team) {
+      return res.status(404).json({ message: "Team not found" });
+    }
+
+    res.json(team.members);
+
+  } catch (err) {
+    res.status(500).json({
+      message: "Fetch members failed",
+      error: err.message
+    });
+  }
+};
+
+exports.getMembers = async (req, res) => {
+  try {
+    const team = await Team.findById(req.params.teamId).populate(
+      "members.user",
+      "name mobile",
+    );
+
+    if (!team) {
+      return res.status(404).json({ message: "Team not found" });
+    }
+
+    res.json(team.members);
+  } catch (error) {
+    res.status(500).json({
+      message: "Fetch failed",
+      error: error.message,
+    });
+  }
 };
 
 exports.createCaptain = async (req, res) => {
@@ -199,23 +304,32 @@ exports.createCaptain = async (req, res) => {
       return res.status(400).json({ message: "All fields are required" });
     }
 
-    // Optionally, check if user already exists
-    const existing = await User.findOne({ mobile });
-    if (existing) {
-      return res.status(409).json({ message: "Captain already exists" });
+    let user = await User.findOne({ mobile });
+    if (user) {
+      user.role = "CAPTAIN";
+      await user.save();
+
+      return res.json({
+        message: "User upgraded to Captain",
+        user,
+      });
     }
 
-    const captain = new User({
+    user = await User.create({
       name,
-      mobile,
+      mobile: mobile.trim(),
       email,
-      role: "captain"
+      role: "CAPTAIN",
     });
 
-    await captain.save();
-
-    res.status(201).json({ message: "Captain created", captain });
+    res.status(201).json({
+      message: "Captain created successfully",
+      user,
+    });
   } catch (error) {
-    res.status(500).json({ message: "Create captain failed", error: error.message });
+    res.status(500).json({
+      message: "Create captain failed",
+      error: error.message,
+    });
   }
 };

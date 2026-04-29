@@ -9,12 +9,16 @@ const {
     filterMeetings 
 } = require("../controllers/meeting.controller");
 
-router.post("/", auth, createMeeting);
-router.get("/", auth, getMeetings);
-router.get("/filter", auth, filterMeetings);
+const { authorizeRoles } = require("../middleware/role.middleware");
 
-router.get("/:id", auth, getMeetingById);
-router.put("/:id", auth, updateMeeting);
-router.delete("/:id", auth, deleteMeeting);
+router.get("/", auth, authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"),  getMeetings);
+
+router.post("/", auth, authorizeRoles("ADMIN", "CAPTAIN"), createMeeting);
+
+router.get("/filter", auth, authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"), filterMeetings);
+
+router.get("/:id", auth, authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"), getMeetingById);
+router.put("/:id", auth, authorizeRoles("ADMIN", "CAPTAIN"), updateMeeting);
+router.delete("/:id", auth, authorizeRoles("ADMIN", "CAPTAIN"), deleteMeeting);
 
 module.exports = router;

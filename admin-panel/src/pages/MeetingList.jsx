@@ -201,6 +201,12 @@ export default function MeetingList() {
               >
                 Edit
               </button>
+              <button
+                className="flex-1 bg-blue-500 text-white p-2 rounded text-sm"
+                onClick={() => navigate(`/meeting/${m._id}/attendance`)}
+              >
+                Attendance
+              </button>
 
               <button
                 className="flex-1 bg-red-500 text-white p-2 rounded text-sm"

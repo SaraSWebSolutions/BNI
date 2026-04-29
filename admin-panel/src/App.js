@@ -17,19 +17,21 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Reports from "./pages/Reports";
 import AdminDashboard from "./pages/AdminDashboard";
 import CreateCaptain from "./pages/CreateCaptain";
+import TeamMembers from "./pages/TeamMembers";
+import Attendance from "./pages/Attendance";
+import Profile from "./pages/Profile";
 
 export default function App() {
+  const user = JSON.parse(localStorage.getItem("user") || "null");
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-
           {/* PUBLIC ROUTE */}
           <Route path="/login" element={<Login />} />
 
           {/* PROTECTED LAYOUT */}
           <Route path="/" element={<Layout />}>
-
             <Route
               index
               element={
@@ -42,68 +44,149 @@ export default function App() {
             {/* TEAM */}
             <Route
               path="team"
-              element={<ProtectedRoute><TeamList /></ProtectedRoute>}
+              element={
+                <ProtectedRoute>
+                  <TeamList />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="team/create"
-              element={<ProtectedRoute><CreateTeam /></ProtectedRoute>}
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <CreateTeam />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="team/:id"
-              element={<ProtectedRoute><TeamDetails /></ProtectedRoute>}
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <TeamDetails />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="team/edit/:id"
-              element={<ProtectedRoute><EditTeam /></ProtectedRoute>}
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <EditTeam />
+                </ProtectedRoute>
+              }
             />
 
             {/* MEETING */}
             <Route
               path="meeting"
-              element={<ProtectedRoute><MeetingList /></ProtectedRoute>}
+              element={
+                <ProtectedRoute>
+                  <MeetingList />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="meeting/create"
-              element={<ProtectedRoute><Meeting /></ProtectedRoute>}
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <Meeting />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="meeting/:id"
-              element={<ProtectedRoute><MeetingDetails /></ProtectedRoute>}
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <MeetingDetails />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="meeting/edit/:id"
-              element={<ProtectedRoute><EditMeeting /></ProtectedRoute>}
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <EditMeeting />
+                </ProtectedRoute>
+              }
             />
 
             {/* OTHER MODULES */}
             <Route
               path="referral"
-              element={<ProtectedRoute><Referral /></ProtectedRoute>}
+              element={
+                <ProtectedRoute>
+                  <Referral />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="reports"
-              element={<ProtectedRoute><Reports /></ProtectedRoute>}
+              element={
+                <ProtectedRoute>
+                  <Reports />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="admin"
-              element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>}
+              element={
+                <ProtectedRoute roles={["ADMIN"]}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
             />
 
             <Route
-              path="create-captain"
-              element={<ProtectedRoute><CreateCaptain /></ProtectedRoute>}
+              path="/captain-create"
+              element={
+                <ProtectedRoute roles={["ADMIN"]}>
+                  <CreateCaptain />
+                </ProtectedRoute>
+              }
             />
 
-          </Route>
+            <Route
+              path="/team/:id"
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <TeamDetails />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/team/:id/members"
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <TeamMembers />
+                </ProtectedRoute>
+              }
+            />
 
+            <Route
+              path="/meeting/:id/attendance"
+              element={
+                <ProtectedRoute roles={["ADMIN", "CAPTAIN"]}>
+                  <Attendance />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
         </Routes>
       </BrowserRouter>
     </AuthProvider>

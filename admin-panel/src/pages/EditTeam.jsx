@@ -30,6 +30,7 @@ export default function EditTeam() {
       name,
       captain
     });
+    alert("Team Updated");
 
     navigate("/team");
   };

@@ -1,5 +1,4 @@
 const Meeting = require("../models/Meeting");
-const Referral = require("../models/Referral");
 
 exports.createMeeting = async (req, res) => {
   try {
@@ -13,7 +12,8 @@ exports.createMeeting = async (req, res) => {
       team,
       date,
       time,
-      location
+      location,
+      createdBy: req.user.id,
     });
 
     return res.status(201).json(meeting);
@@ -35,13 +35,19 @@ exports.getMeetings = async (req, res) => {
 
     const skip = (page - 1) * limit;
 
-    const meetings = await Meeting.find()
+    let filter = {};
+
+    if (req.user.role === "CAPTAIN") {
+      filter.createdBy = req.user.id;
+    }
+
+    const meetings = await Meeting.find(filter)
       .populate("team", "name")
       .skip(skip)
       .limit(limit)
       .sort({ date: -1 });
 
-    const total = await Meeting.countDocuments();
+    const total = await Meeting.countDocuments(filter);
 
     res.json({
       data: meetings,
@@ -58,17 +64,25 @@ exports.getMeetings = async (req, res) => {
 
 exports.getMeetingById = async (req, res) => {
   try {
-    const meeting = await Meeting.findById(req.params.id);
+    const meeting = await Meeting.findById(req.params.id)
+    .populate("team");
 
     if (!meeting) {
       return res.status(404).json({ message: "Meeting not found" });
+    }
+
+    if (
+      req.user.role === "CAPTAIN" &&
+      meeting.createdBy.toString() !== req.user.id
+    ) {
+      return res.status(403).json({ message: "Not your meeting" });
     }
 
     res.json(meeting);
 
   } catch (error) {
     res.status(500).json({
-      message: "Fetch failed",
+      message: "Fetch meeting failed",
       error: error.message
     });
   }
@@ -76,16 +90,25 @@ exports.getMeetingById = async (req, res) => {
 
 exports.updateMeeting = async (req, res) => {
   try {
+    const meeting = await Meeting.findById(req.params.id);
+
+    if (!meeting) {
+      return res.status(404).json({ message: "Meeting not found" });
+    }
+
+    if (
+      req.user.role === "CAPTAIN" &&
+      meeting.createdBy.toString() !== req.user.id
+    ) {
+      return res.status(403).json({ message: "Not your meeting" });
+    }
+
     const updated = await Meeting.findByIdAndUpdate(
       req.params.id,
       req.body,
       { returnDocument: "after" },
       { new: true }
     );
-
-    if (!updated) {
-      return res.status(404).json({ message: "Meeting not found" });
-    }
 
     res.json({
       message: "Updated successfully",
@@ -102,11 +125,20 @@ exports.updateMeeting = async (req, res) => {
 
 exports.deleteMeeting = async (req, res) => {
   try {
-    const deleted = await Meeting.findByIdAndDelete(req.params.id);
+    const meeting = await Meeting.findById(req.params.id);
 
-    if (!deleted) {
+    if (!meeting) {
       return res.status(404).json({ message: "Meeting not found" });
     }
+
+    if (
+      req.user.role === "CAPTAIN" &&
+      meeting.createdBy.toString() !== req.user.id
+    ) {
+      return res.status(403).json({ message: "Not your meeting" });
+    }
+
+    await Meeting.findByIdAndDelete(req.params.id);
 
     res.json({ message: "Meeting deleted" });
 
@@ -133,6 +165,10 @@ exports.filterMeetings = async (req, res) => {
       }
     }
 
+    if (req.user.role === "CAPTAIN") {
+      filter.createdBy = req.user.id;
+    }
+
     const meetings = await Meeting.find(filter)
       .populate("team", "name")
       .sort({ date: -1 });
@@ -153,6 +189,19 @@ exports.getMeetingReport = async (req, res) => {
 
     if (!meetingId) {
       return res.status(400).json({ message: "meetingId required" });
+    }
+
+    const meeting = await Meeting.findById(meetingId);
+
+    if (!meeting) {
+      return res.status(404).json({ message: "Meeting not found" });
+    }
+
+    if (
+      req.user.role === "CAPTAIN" &&
+      meeting.createdBy.toString() !== req.user.id
+    ) {
+      return res.status(403).json({ message: "Not your meeting" });
     }
 
     const referrals = await Referral.find({ meeting: meetingId });
