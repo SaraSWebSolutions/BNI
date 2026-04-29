@@ -5,108 +5,128 @@ import BackButton from "../components/BackButton";
 
 export default function TeamDetails() {
   const { id } = useParams();
+
   const [team, setTeam] = useState(null);
   const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchTeam();
+    fetchAll();
   }, [id]);
 
-  useEffect(() => {
-    API.get(`/team/${id}`).then(res => setTeam(res.data));
-    API.get("/users").then(res => setUsers(res.data));
-  }, []);
-
-  const fetchTeam = async () => {
+  const fetchAll = async () => {
     try {
-      const res = await API.get(`/team/${id}`);
-      setTeam(res.data);
+      setLoading(true);
+
+      const [teamRes, userRes] = await Promise.all([
+        API.get(`/team/${id}`),
+        API.get("/users"),
+      ]);
+
+      setTeam(teamRes.data);
+      setUsers(userRes.data || []);
     } catch (err) {
       console.log(err);
+    } finally {
+      setLoading(false);
     }
   };
 
   const addMember = async (userId) => {
-    await API.post("/team/add-member", {
-      teamId: id,
-      userId
-    });
+    try {
+      await API.post("/team/add-member", {
+        teamId: id,
+        userId,
+      });
 
-    const res = await API.get(`/team/${id}`);
-    setTeam(res.data);
+      fetchAll();
+    } catch (err) {
+      alert("Failed to add member");
+    }
   };
 
   const removeMember = async (userId) => {
-    await API.post("/team/remove-member", {
-      teamId: id,
-      userId
-    });
+    try {
+      await API.post("/team/remove-member", {
+        teamId: id,
+        userId,
+      });
 
-    const res = await API.get(`/team/${id}`);
-    setTeam(res.data);
+      fetchAll();
+    } catch (err) {
+      alert("Failed to remove member");
+    }
   };
 
-  if (!team) {
+  if (loading) {
     return (
-      <div className="p-4 text-center text-gray-500">
+      <div style={styles.center}>
         Loading team...
       </div>
     );
   }
 
-  return (
-    <div className="p-4 space-y-4">
+  if (!team) {
+    return (
+      <div style={styles.center}>
+        Team not found
+      </div>
+    );
+  }
 
+  return (
+    <div style={styles.page}>
       <BackButton title="Team Details" />
 
-      <div className="bg-white p-4 rounded-xl shadow space-y-3">
+      <div style={styles.card}>
+        {/* TEAM NAME */}
+        <h2 style={styles.title}>{team.name}</h2>
 
-        {/* Team Name */}
-        <h2 className="text-xl font-bold text-primary">
-          {team.name}
-        </h2>
-
-        {/* Captain */}
-        <p className="text-gray-600">
-          <span className="font-semibold">Captain:</span>{" "}
-          {team.captain?.name || team.captain?.mobile || "N/A"}
-        </p>
-
-        {/* Members */}
-        <div>
-          <p className="font-semibold text-gray-700">
-            Members ({team.members?.length || 0})
+        {/* CAPTAIN */}
+        <div style={styles.section}>
+          <span style={styles.label}>👑 Captain</span>
+          <p style={styles.value}>
+            {team.captain?.name || team.captain?.mobile || "N/A"}
           </p>
+        </div>
 
-          <div className="mt-2 space-y-1">
-            {team.members?.map((m, index) => (
-              <div>
-                <div
-                  key={m._id || index}
-                  className="text-sm bg-gray-100 p-2 rounded"
-                >
-                  {m.name || m.mobile || "User"}
+        {/* MEMBERS */}
+        <div style={styles.section}>
+          <span style={styles.label}>
+            👥 Members ({team.members?.length || 0})
+          </span>
+
+          {team.members?.length > 0 ? (
+            <div style={styles.memberList}>
+              {team.members.map((m, index) => (
+                <div key={m.user?._id || index} style={styles.memberCard}>
+                  <span>{m.user?.name || m.user?.mobile || "User"}</span>
+
+                  <button
+                    style={styles.removeBtn}
+                    onClick={() => removeMember(m.user._id)}
+                  >
+                    Remove
+                  </button>
                 </div>
+              ))}
+            </div>
+          ) : (
+            <p style={styles.empty}>No members added</p>
+          )}
+        </div>
 
-                <button
-                  className="text-red-500"
-                  onClick={() => removeMember(m.user._id)}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-          </div>
+        {/* ADD MEMBERS */}
+        <div style={styles.section}>
+          <span style={styles.label}>➕ Add Members</span>
 
-          <div className="bg-white p-3 rounded shadow">
-            <h3 className="font-bold mb-2">Add Member</h3>
-
-            {users.map(u => (
-              <div key={u._id} className="flex justify-between p-2">
+          <div style={styles.addBox}>
+            {users.map((u) => (
+              <div key={u._id} style={styles.addRow}>
                 <span>{u.name}</span>
 
                 <button
-                  className="bg-green-500 text-white px-2 py-1 rounded"
+                  style={styles.addBtn}
                   onClick={() => addMember(u._id)}
                 >
                   Add
@@ -115,8 +135,110 @@ export default function TeamDetails() {
             ))}
           </div>
         </div>
-
       </div>
     </div>
   );
 }
+
+/* ================= STYLES ================= */
+const styles = {
+  page: {
+    minHeight: "100vh",
+    background: "#f5f6fa",
+    padding: 16,
+    color: "#111",
+  },
+
+  card: {
+    maxWidth: 600,
+    margin: "20px auto",
+    background: "#fff",
+    border: "1px solid #e5e7eb",
+    borderRadius: 12,
+    padding: 18,
+    boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
+  },
+
+  title: {
+    margin: 0,
+    fontSize: 20,
+    fontWeight: 700,
+    color: "#2b1247",
+  },
+
+  section: {
+    marginTop: 16,
+  },
+
+  label: {
+    fontSize: 13,
+    color: "#666",
+    fontWeight: 500,
+  },
+
+  value: {
+    marginTop: 4,
+    fontSize: 15,
+    fontWeight: 600,
+    color: "#111",
+  },
+
+  memberList: {
+    marginTop: 10,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  },
+
+  memberCard: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 10,
+    borderRadius: 8,
+    background: "#f9fafb",
+    border: "1px solid #e5e7eb",
+  },
+
+  removeBtn: {
+    background: "#ef4444",
+    color: "#fff",
+    border: "none",
+    padding: "6px 10px",
+    borderRadius: 6,
+    cursor: "pointer",
+    fontSize: 12,
+  },
+
+  addBox: {
+    marginTop: 10,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  },
+
+  addRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    padding: 10,
+    borderRadius: 8,
+    border: "1px solid #e5e7eb",
+    background: "#fff",
+  },
+
+  addBtn: {
+    background: "#2b1247",
+    color: "#fff",
+    border: "none",
+    padding: "6px 10px",
+    borderRadius: 6,
+    cursor: "pointer",
+    fontSize: 12,
+  },
+
+  center: {
+    textAlign: "center",
+    marginTop: 50,
+    color: "#666",
+  },
+};

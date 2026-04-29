@@ -38,11 +38,6 @@ const referralSchema = new mongoose.Schema({
     ref: "Meeting"
   },
 
-  date: {
-    type: Date,
-    default: Date.now
-  }
-
 }, {
   timestamps: true 
 });

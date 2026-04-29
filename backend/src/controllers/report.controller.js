@@ -14,10 +14,10 @@ exports.getReport = async (req, res) => {
 
     const filter = {
       team: teamId,
-      date: {
+      createdAt: {
         $gte: new Date(startDate),
-        $lte: new Date(endDate)
-      }
+        $lte: new Date(endDate),
+      },
     };
 
     const referrals = await Referral.find(filter);
@@ -33,7 +33,8 @@ exports.getReport = async (req, res) => {
       totalVisitors += r.visitors || 0;
       totalTYFCB += r.tyfcbValue || 0;
 
-      const date = new Date(r.date).toDateString();
+      // const date = new Date(r.date).toDateString();
+      const date = new Date(r.createdAt).toISOString().split("T")[0];
 
       if (!chartData[date]) {
         chartData[date] = {

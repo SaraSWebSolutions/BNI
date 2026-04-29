@@ -1,10 +1,35 @@
 const Team = require("../models/Team");
 const Referral = require("../models/Referral");
 const User = require("../models/User");
+const mongoose = require("mongoose");
+
+// exports.createTeam = async (req, res) => {
+//   try {
+//     const team = await Team.create({
+//       ...req.body,
+//        captain: new mongoose.Types.ObjectId(req.body.captain),
+//     });
+//     res.status(201).json(team);
+//   } catch (error) {
+//     res.status(500).json({
+//       message: "Create team failed",
+//       error: error.message,
+//     });
+//   }
+// };
 
 exports.createTeam = async (req, res) => {
   try {
-    const team = await Team.create(req.body);
+    const team = await Team.create({
+      name: req.body.name,
+      captain: new mongoose.Types.ObjectId(req.body.captain),
+      members:
+        req.body.members?.map((m) => ({
+          user: new mongoose.Types.ObjectId(m.user),
+          role: m.role || "MEMBER",
+        })) || [],
+    });
+
     res.status(201).json(team);
   } catch (error) {
     res.status(500).json({
@@ -21,13 +46,31 @@ exports.getTeams = async (req, res) => {
 
     const skip = (page - 1) * limit;
 
-    const teams = await Team.find()
+    const { role, id: userId } = req.user;
+
+    console.log("LOGGED USER:", userId);
+
+    const objectId = new mongoose.Types.ObjectId(userId);
+
+    let filter = {};
+
+    if (role === "ADMIN") {
+      filter = {};
+    } else if (role === "CAPTAIN") {
+      filter = { captain: objectId };
+    } else if (role === "MEMBER") {
+      filter = { "members.user": objectId };
+    }
+
+    console.log("FINAL FILTER:", filter);
+
+    const teams = await Team.find(filter)
       .populate("captain", "name")
-      .populate("members.user")
+      .populate("members.user", "name")
       .skip(skip)
       .limit(limit);
 
-    const total = await Team.countDocuments();
+    const total = await Team.countDocuments(filter);
 
     res.json({
       data: teams,
@@ -45,7 +88,6 @@ exports.getTeamById = async (req, res) => {
   try {
     const team = await Team.findById(req.params.id)
       .populate("captain", "name mobile")
-      .populate("members", "name mobile")
       .populate("members.user", "name mobile");
 
     if (!team) {
@@ -141,7 +183,7 @@ exports.assignCaptain = async (req, res) => {
 
     const team = await Team.findByIdAndUpdate(
       teamId,
-      { captain: userId },
+      { captain: new mongoose.Types.ObjectId(userId) },
       { returnDocument: "after" },
     );
 
@@ -168,11 +210,10 @@ exports.createMember = async (req, res) => {
     const user = await User.create({ name, mobile });
 
     res.json(user);
-
   } catch (err) {
     res.status(500).json({
       message: "Create member failed",
-      error: err.message
+      error: err.message,
     });
   }
 };
@@ -187,27 +228,24 @@ exports.addMember = async (req, res) => {
       return res.status(404).json({ message: "Team not found" });
     }
 
-    const exists = team.members.find(
-      m => m.user.toString() === userId
-    );
+    const exists = team.members.find((m) => m.user.toString() === userId);
 
     if (exists) {
       return res.status(400).json({ message: "Already a member" });
     }
 
     team.members.push({
-      user: userId,
-      role: "MEMBER"
+      user: new mongoose.Types.ObjectId(userId),
+      role: "MEMBER",
     });
 
     await team.save();
 
     res.json(team);
-
   } catch (err) {
     res.status(500).json({
       message: "Add member failed",
-      error: err.message
+      error: err.message,
     });
   }
 };
@@ -245,34 +283,34 @@ exports.updateMember = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.params.userId,
       { name, mobile },
-      { returnDocument: "after" }
+      { returnDocument: "after" },
     );
 
     res.json(user);
-
   } catch (err) {
     res.status(500).json({
       message: "Update failed",
-      error: err.message
+      error: err.message,
     });
   }
 };
 
 exports.getTeamMembers = async (req, res) => {
   try {
-    const team = await Team.findById(req.params.id)
-      .populate("members.user", "name mobile");
+    const team = await Team.findById(req.params.id).populate(
+      "members.user",
+      "name mobile",
+    );
 
     if (!team) {
       return res.status(404).json({ message: "Team not found" });
     }
 
     res.json(team.members);
-
   } catch (err) {
     res.status(500).json({
       message: "Fetch members failed",
-      error: err.message
+      error: err.message,
     });
   }
 };
