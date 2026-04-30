@@ -2,8 +2,42 @@ const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 const { generateOtp, getOtpExpiry } = require("../utils/otpService");
 
+// exports.sendOtp = async (req, res) => {
+//   console.log("BODY:", req.body);
+//   let { mobile } = req.body;
+
+//   if (!mobile) {
+//     return res.status(400).json({ message: "Mobile required" });
+//   }
+
+//   mobile = mobile.trim();
+
+//   let user = await User.findOne({ mobile });
+//   if (!user) {
+//     user = new User({
+//       mobile,
+//       role: "ADMIN",
+//     });
+//   }
+
+//   const otp = generateOtp();
+
+//   user.otp = otp;
+//   user.otpExpiry = getOtpExpiry();
+
+//   await user.save();
+
+//   console.log("OTP:", otp);
+
+//   res.json({ message: "OTP sent successfully",
+//     otp,
+//    });
+// };
+
+
 exports.sendOtp = async (req, res) => {
   console.log("BODY:", req.body);
+
   let { mobile } = req.body;
 
   if (!mobile) {
@@ -13,6 +47,7 @@ exports.sendOtp = async (req, res) => {
   mobile = mobile.trim();
 
   let user = await User.findOne({ mobile });
+
   if (!user) {
     user = new User({
       mobile,
@@ -29,9 +64,12 @@ exports.sendOtp = async (req, res) => {
 
   console.log("OTP:", otp);
 
-  res.json({ message: "OTP sent successfully" });
+  // ✅ SEND OTP TO FRONTEND (UI DISPLAY)
+  return res.json({
+    message: "OTP sent successfully",
+    otp, // 🔥 IMPORTANT
+  });
 };
-
 exports.verifyOtp = async (req, res) => {
   try {
     let { mobile, otp } = req.body;

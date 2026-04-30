@@ -8,6 +8,11 @@ const captainSchema = new mongoose.Schema({
     mobile: { 
         type: String, 
         required: true 
+    },
+
+    email: {
+        type: String,
+        required: false
     }
 
 });

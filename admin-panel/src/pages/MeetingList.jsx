@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import API from "../api/axios";
 import BackButton from "../components/BackButton";
 import { useAuth } from "../context/AuthContext";
+import { FiFilter } from "react-icons/fi";
 
 export default function MeetingList() {
   const [meetings, setMeetings] = useState([]);
@@ -15,10 +16,11 @@ export default function MeetingList() {
   const limit = 5;
 
   const [isFiltered, setIsFiltered] = useState(false);
-  const { user } = useAuth();
 
+  const { user } = useAuth();
   const navigate = useNavigate();
 
+  /* ================= FETCH ================= */
   const fetchMeetings = async () => {
     try {
       setLoading(true);
@@ -40,6 +42,7 @@ export default function MeetingList() {
     if (!isFiltered) fetchMeetings();
   }, [page, isFiltered]);
 
+  /* ================= FILTER ================= */
   const filterMeetings = async () => {
     if (!startDate || !endDate) {
       return alert("Select both dates");
@@ -69,6 +72,7 @@ export default function MeetingList() {
     fetchMeetings();
   };
 
+  /* ================= DELETE ================= */
   const deleteMeeting = async (id) => {
     if (!window.confirm("Delete this meeting?")) return;
 
@@ -96,38 +100,40 @@ export default function MeetingList() {
         )}
       </div>
 
-      {/* FILTER CARD */}
-      <div style={styles.card}>
-        <button
-          style={styles.primaryBtn}
-          onClick={filterMeetings}
-          disabled={!startDate || !endDate}
-        >
-          Apply Filter
-        </button>
-
+      {/* ================= FILTER UI ================= */}
+      <div
+        style={{
+          ...styles.filterCard,
+          ...(window.innerWidth < 500 ? styles.filterCardMobile : {}),
+        }}
+      >
         <input
           type="date"
-          style={styles.input}
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
+          style={styles.input}
         />
 
         <input
           type="date"
-          style={styles.input}
           value={endDate}
           onChange={(e) => setEndDate(e.target.value)}
+          style={styles.input}
         />
 
+        {/* FILTER ICON */}
+        <button style={styles.filterBtn} onClick={filterMeetings}>
+          <FiFilter />
+        </button>
+
         {isFiltered && (
-          <button style={styles.secondaryBtn} onClick={resetFilter}>
-            Reset Filter
+          <button style={styles.resetBtn} onClick={resetFilter}>
+            Reset
           </button>
         )}
       </div>
 
-      {/* LIST */}
+      {/* ================= LIST ================= */}
       {loading ? (
         <p style={styles.center}>Loading meetings...</p>
       ) : meetings.length === 0 ? (
@@ -138,15 +144,12 @@ export default function MeetingList() {
       ) : (
         meetings.map((m) => (
           <div key={m._id} style={styles.card}>
-            {/* TEAM NAME */}
             <h3 style={styles.title}>{m.team?.name || "Unknown Team"}</h3>
 
-            {/* DETAILS */}
             <p style={styles.text}>📅 {new Date(m.date).toDateString()}</p>
             <p style={styles.text}>⏰ {m.time}</p>
             <p style={styles.text}>📍 {m.location}</p>
 
-            {/* ACTIONS */}
             <div style={styles.btnRow}>
               <button
                 style={styles.secondaryBtn}
@@ -173,7 +176,7 @@ export default function MeetingList() {
         ))
       )}
 
-      {/* PAGINATION */}
+      {/* ================= PAGINATION ================= */}
       {!isFiltered && (
         <div style={styles.pagination}>
           <button
@@ -184,7 +187,7 @@ export default function MeetingList() {
             Prev
           </button>
 
-          <span style={styles.pageText}>Page {page}</span>
+          <span>Page {page}</span>
 
           <button style={styles.pageBtn} onClick={() => setPage((p) => p + 1)}>
             Next
@@ -206,39 +209,32 @@ const styles = {
   header: {
     display: "flex",
     justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 16,
   },
 
-  card: {
+  filterCard: {
     maxWidth: 600,
-    margin: "10px auto",
-    background: "#fff",
-    border: "1px solid #e5e7eb",
-    borderRadius: 12,
-    padding: 14,
-  },
-
-  title: {
-    margin: 0,
-    fontSize: 16,
-    fontWeight: 700,
-    color: "#2b1247",
-  },
-
-  text: {
-    fontSize: 13,
-    color: "#555",
-    marginTop: 4,
-  },
-
-  btnRow: {
+    margin: "0 auto 16px",
     display: "flex",
-    gap: 8,
-    marginTop: 10,
+    gap: 10,
+    background: "#fff",
+    padding: 12,
+    borderRadius: 12,
+    border: "1px solid #e5e7eb",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
 
-  primaryBtn: {
+  input: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    border: "1px solid #ddd",
+    fontSize: 14,
+    minWidth: 120,
+  },
+
+  filterBtn: {
     background: "#2b1247",
     color: "#fff",
     border: "none",
@@ -248,14 +244,54 @@ const styles = {
     fontWeight: 600,
   },
 
+  resetBtn: {
+    background: "#ef4444",
+    color: "#fff",
+    border: "none",
+    padding: "8px 12px",
+    borderRadius: 6,
+    cursor: "pointer",
+  },
+
+  card: {
+    maxWidth: 600,
+    margin: "12px auto",
+    background: "#fff",
+    borderRadius: 12,
+    padding: 16,
+    border: "1px solid #e5e7eb",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+  },
+
+  title: {
+    color: "#2b1247",
+  },
+
+  text: {
+    fontSize: 13,
+  },
+
+  btnRow: {
+    display: "flex",
+    gap: 10,
+    marginTop: 12,
+  },
+
+  primaryBtn: {
+    background: "#2b1247",
+    color: "#fff",
+    border: "none",
+    padding: "10px 14px",
+    borderRadius: 8,
+  },
+
   secondaryBtn: {
     flex: 1,
-    background: "#f3f4f6",
+    background: "#eee",
     border: "1px solid #e5e7eb",
-    padding: "8px",
+    padding: "10px",
     borderRadius: 8,
     cursor: "pointer",
-    fontSize: 12,
   },
 
   dangerBtn: {
@@ -263,51 +299,35 @@ const styles = {
     background: "#ef4444",
     color: "#fff",
     border: "none",
-    padding: "8px",
+    padding: "10px",
     borderRadius: 8,
     cursor: "pointer",
-    fontSize: 12,
-  },
-
-  input: {
-    width: "100%",
-    padding: 10,
-    marginTop: 10,
-    borderRadius: 8,
-    border: "1px solid #ddd",
   },
 
   pagination: {
     display: "flex",
     justifyContent: "space-between",
-    marginTop: 20,
     maxWidth: 600,
     margin: "20px auto",
-    alignItems: "center",
   },
 
   pageBtn: {
-    padding: "8px 12px",
+    padding: "6px 10px",
     borderRadius: 6,
     border: "1px solid #ddd",
-    background: "#fff",
-    cursor: "pointer",
-  },
-
-  pageText: {
-    fontSize: 14,
-    color: "#555",
   },
 
   center: {
     textAlign: "center",
-    marginTop: 40,
-    color: "#666",
   },
 
   empty: {
     textAlign: "center",
-    marginTop: 60,
-    color: "#666",
+    marginTop: 40,
+  },
+  filterCardMobile: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 10,
   },
 };

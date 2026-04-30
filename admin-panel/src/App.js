@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import { AuthProvider } from "./context/AuthContext";
+import { Toaster } from "react-hot-toast";
 
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -26,6 +27,17 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            duration: 30000,
+            style: {
+              background: "#2b1247",
+              color: "#fff",
+              textAlign: "center",
+            },
+          }}
+        />
         <Routes>
           {/* PUBLIC ROUTE */}
           <Route path="/login" element={<Login />} />

@@ -1,100 +1,3 @@
-// import { useState, useEffect } from "react";
-// import API from "../api/axios";
-// import Navbar from "../components/Navbar";
-// import BackButton from "../components/BackButton";
-
-// export default function Referral() {
-//   const [data, setData] = useState({});
-//   const [teams, setTeams] = useState([]);
-//   const [teamId, setTeamId] = useState("");
-
-//   useEffect(() => {
-//     API.get("/team")
-//       .then(res => setTeams(res.data.data || []))
-//       .catch(() => setTeams([]));
-//   }, []);
-
-//   const submit = async () => {
-//     try {
-//       await API.post("/referral", {
-//         team: teamId,
-//         referrals: Number(data.referrals || 0),
-//         visitors: Number(data.visitors || 0),
-//         tyfcbValue: Number(data.tyfcbValue || 0),
-//         ask: data.ask || ""
-//       });
-
-//       alert("Submitted");
-
-//     } catch (err) {
-//       console.log(err);
-//       alert("Submit failed");
-//     }
-//   };
-
-//   return (
-//     <div className="p-4 pb-16 space-y-4">
-
-//       <BackButton title="Referral" />
-
-//       <input
-//         className="w-full p-3 border rounded-lg"
-//         placeholder="Referrals"
-//         onChange={(e) =>
-//           setData({ ...data, referrals: e.target.value })
-//         }
-//       />
-
-//       <input
-//         className="w-full p-3 border rounded-lg"
-//         placeholder="Visitors"
-//         onChange={(e) =>
-//           setData({ ...data, visitors: e.target.value })
-//         }
-//       />
-
-//       <input
-//         className="w-full p-3 border rounded-lg"
-//         placeholder="TYFCB"
-//         onChange={(e) =>
-//           setData({ ...data, tyfcbValue: e.target.value })
-//         }
-//       />
-
-//       <textarea
-//         className="w-full p-3 border rounded-lg"
-//         placeholder="Ask"
-//         onChange={(e) =>
-//           setData({ ...data, ask: e.target.value })
-//         }
-//       />
-
-//       <select
-//         className="w-full p-3 border rounded-lg"
-//         onChange={(e) => setTeamId(e.target.value)}
-//       >
-//         <option value="">Select Team</option>
-
-//         {Array.isArray(teams) &&
-//           teams.map((t) => (
-//             <option key={t._id} value={t._id}>
-//               {t.name}
-//             </option>
-//           ))}
-//       </select>
-
-//       <button
-//         className="w-full bg-purple-600 text-white p-3 rounded-lg"
-//         onClick={submit}
-//       >
-//         Submit
-//       </button>
-
-//       <Navbar />
-//     </div>
-//   );
-// }
-
 import { useState, useEffect } from "react";
 import API from "../api/axios";
 import Navbar from "../components/Navbar";
@@ -104,22 +7,29 @@ export default function Referral() {
   const [data, setData] = useState({});
   const [teams, setTeams] = useState([]);
   const [teamId, setTeamId] = useState("");
+  const [week, setWeek] = useState("");
+  const [filterWeek, setFilterWeek] = useState("");
+  const [list, setList] = useState([]);
+
   const [loading, setLoading] = useState(false);
 
+  /* ================= FETCH TEAMS ================= */
   useEffect(() => {
     API.get("/team")
       .then((res) => setTeams(res.data.data || []))
       .catch(() => setTeams([]));
   }, []);
 
+  /* ================= SUBMIT ================= */
   const submit = async () => {
-    if (!teamId) return alert("Select team first");
+    if (!teamId || !week) return alert("Select team & week");
 
     try {
       setLoading(true);
 
       await API.post("/referral", {
         team: teamId,
+        week: Number(week),
         referrals: Number(data.referrals || 0),
         visitors: Number(data.visitors || 0),
         tyfcbValue: Number(data.tyfcbValue || 0),
@@ -127,8 +37,11 @@ export default function Referral() {
       });
 
       alert("Submitted Successfully");
+
       setData({});
-      setTeamId("");
+      setWeek("");
+
+      fetchList();
     } catch (err) {
       console.log(err);
       alert("Submit failed");
@@ -137,55 +50,80 @@ export default function Referral() {
     }
   };
 
+  /* ================= FETCH LIST ================= */
+  const fetchList = async () => {
+    try {
+      const res = await API.get("/referral", {
+        params: {
+          teamId: teamId || undefined,
+          week: filterWeek || undefined,
+        },
+      });
+
+      setList(res.data || []);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  /* ================= FILTER ================= */
+  const applyFilter = () => {
+    if (!filterWeek) {
+      return alert("Select week");
+    }
+    fetchList();
+  };
+
+  /* ================= UI ================= */
   return (
     <div style={styles.page}>
       <BackButton title="Referral Entry" />
 
+      {/* ================= FORM ================= */}
       <div style={styles.card}>
-        <h2 style={styles.title}>Add Referral Data</h2>
-        <p style={styles.subText}>Enter weekly BNI performance details</p>
+        <h2 style={styles.title}>Enter Weekly Data</h2>
 
-        {/* REFERRALS */}
+        <select
+          style={styles.input}
+          value={week}
+          onChange={(e) => setWeek(e.target.value)}
+        >
+          <option value="">Select Week</option>
+          {[...Array(52)].map((_, i) => (
+            <option key={i} value={i + 1}>
+              Week {i + 1}
+            </option>
+          ))}
+        </select>
+
         <input
           style={styles.input}
           placeholder="Referrals"
           value={data.referrals || ""}
-          onChange={(e) =>
-            setData({ ...data, referrals: e.target.value })
-          }
+          onChange={(e) => setData({ ...data, referrals: e.target.value })}
         />
 
-        {/* VISITORS */}
         <input
           style={styles.input}
           placeholder="Visitors"
           value={data.visitors || ""}
-          onChange={(e) =>
-            setData({ ...data, visitors: e.target.value })
-          }
+          onChange={(e) => setData({ ...data, visitors: e.target.value })}
         />
 
-        {/* TYFCB */}
         <input
           style={styles.input}
           placeholder="TYFCB Value"
           value={data.tyfcbValue || ""}
-          onChange={(e) =>
-            setData({ ...data, tyfcbValue: e.target.value })
-          }
+          onChange={(e) => setData({ ...data, tyfcbValue: e.target.value })}
         />
 
-        {/* ASK */}
         <textarea
           style={styles.textarea}
           placeholder="Ask"
           value={data.ask || ""}
-          onChange={(e) =>
-            setData({ ...data, ask: e.target.value })
-          }
+          onChange={(e) => setData({ ...data, ask: e.target.value })}
         />
 
-        {/* TEAM */}
         <select
           style={styles.input}
           value={teamId}
@@ -199,14 +137,71 @@ export default function Referral() {
           ))}
         </select>
 
-        {/* BUTTON */}
         <button
           style={loading ? styles.disabledBtn : styles.button}
           onClick={submit}
           disabled={loading}
         >
-          {loading ? "Submitting..." : "Submit Referral"}
+          {loading ? "Submitting..." : "Submit"}
         </button>
+      </div>
+
+      {/* ================= FILTER + TABLE ================= */}
+      <div style={styles.card}>
+        {/* FILTER ROW */}
+        <div style={styles.filterRow}>
+          <select
+            style={styles.filterSelect}
+            value={filterWeek}
+            onChange={(e) => setFilterWeek(e.target.value)}
+          >
+            <option value="">All Weeks</option>
+            {[...Array(52)].map((_, i) => (
+              <option key={i} value={i + 1}>
+                Week {i + 1}
+              </option>
+            ))}
+          </select>
+
+          <button style={styles.filterBtn} onClick={applyFilter}>
+            Filter
+          </button>
+        </div>
+
+        {/* TABLE */}
+        <div style={{ overflowX: "auto" }}>
+          <table style={styles.table}>
+            <thead>
+              <tr>
+                <th>Week</th>
+                <th>Team</th>
+                <th>Ref</th>
+                <th>Visitors</th>
+                <th>TYFCB</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {list.length === 0 ? (
+                <tr>
+                  <td colSpan="4" style={styles.noData}>
+                    No Data
+                  </td>
+                </tr>
+              ) : (
+                list.map((r) => (
+                  <tr key={r._id}>
+                    <td>{r.week}</td>
+                    <td>{r.team?.name || "-"}</td>
+                    <td>{r.referrals}</td>
+                    <td>{r.visitors}</td>
+                    <td>₹{r.tyfcbValue}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <Navbar />
@@ -220,49 +215,36 @@ const styles = {
     minHeight: "100vh",
     background: "#f5f6fa",
     padding: 16,
-    color: "#111",
   },
 
   card: {
     maxWidth: 520,
-    margin: "20px auto",
+    margin: "15px auto",
     background: "#fff",
-    border: "1px solid #e5e7eb",
     borderRadius: 12,
-    padding: 18,
-    boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
+    padding: 16,
+    border: "1px solid #e5e7eb",
   },
 
   title: {
-    margin: 0,
-  },
-
-  subText: {
-    marginTop: 4,
-    marginBottom: 16,
-    fontSize: 13,
-    color: "#666",
+    marginBottom: 10,
   },
 
   input: {
     width: "100%",
     padding: 10,
-    marginBottom: 12,
+    marginBottom: 10,
     borderRadius: 8,
     border: "1px solid #ddd",
-    outline: "none",
-    fontSize: 14,
   },
 
   textarea: {
     width: "100%",
     padding: 10,
-    marginBottom: 12,
+    marginBottom: 10,
     borderRadius: 8,
     border: "1px solid #ddd",
-    minHeight: 80,
-    resize: "none",
-    fontSize: 14,
+    minHeight: 70,
   },
 
   button: {
@@ -273,7 +255,6 @@ const styles = {
     border: "none",
     borderRadius: 8,
     cursor: "pointer",
-    fontWeight: 600,
   },
 
   disabledBtn: {
@@ -283,6 +264,40 @@ const styles = {
     color: "#fff",
     border: "none",
     borderRadius: 8,
-    cursor: "not-allowed",
+  },
+
+  /* FILTER */
+  filterRow: {
+    display: "flex",
+    gap: 10,
+    marginBottom: 12,
+  },
+
+  filterSelect: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    border: "1px solid #ddd",
+  },
+
+  filterBtn: {
+    padding: "10px 16px",
+    background: "#2b1247",
+    color: "#fff",
+    border: "none",
+    borderRadius: 8,
+    cursor: "pointer",
+  },
+
+  /* TABLE */
+  table: {
+    width: "100%",
+    borderCollapse: "collapse",
+    textAlign: "center",
+  },
+
+  noData: {
+    padding: 10,
+    color: "#888",
   },
 };

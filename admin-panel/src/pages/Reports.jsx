@@ -11,6 +11,7 @@ import {
   BarChart,
   Bar,
 } from "recharts";
+import { FiFilter } from "react-icons/fi";
 
 import { getWeekRange, getMonthRange } from "../utils/dateFilters";
 import BackButton from "../components/BackButton";
@@ -24,13 +25,16 @@ export default function Reports() {
   const [endDate, setEndDate] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [activeFilter, setActiveFilter] = useState("");
 
+  /* ================= FETCH TEAMS ================= */
   useEffect(() => {
     API.get("/team")
       .then((res) => setTeams(res.data.data || []))
       .catch(() => setTeams([]));
   }, []);
 
+  /* ================= FETCH REPORT ================= */
   const fetchReport = async (start = startDate, end = endDate) => {
     try {
       if (!teamId) return alert("Select team first");
@@ -39,23 +43,10 @@ export default function Reports() {
       setLoading(true);
 
       const res = await API.get("/report/dashboard", {
-        params: {
-          teamId,
-          startDate: start,
-          endDate: end,
-        },
+        params: { teamId, startDate: start, endDate: end },
       });
 
-      setData(res.data || {
-        totals: {
-          totalReferrals: 0,
-          totalVisitors: 0,
-          totalTYFCB: 0,
-          meetingCount: 0,
-          teamCount: 0,
-        },
-        chart: [],
-      });
+      setData(res.data);
     } catch (err) {
       console.log(err);
       setData(null);
@@ -64,6 +55,7 @@ export default function Reports() {
     }
   };
 
+  /* ================= WEEK ================= */
   const applyWeekly = () => {
     const { start, end } = getWeekRange();
 
@@ -72,10 +64,12 @@ export default function Reports() {
 
     setStartDate(s);
     setEndDate(e);
+    setActiveFilter("week");
 
     fetchReport(s, e);
   };
 
+  /* ================= MONTH ================= */
   const applyMonthly = () => {
     const { start, end } = getMonthRange();
 
@@ -84,6 +78,7 @@ export default function Reports() {
 
     setStartDate(s);
     setEndDate(e);
+    setActiveFilter("month");
 
     fetchReport(s, e);
   };
@@ -92,79 +87,98 @@ export default function Reports() {
     <div style={styles.page}>
       <BackButton title="Reports Dashboard" />
 
-      {/* FILTER CARD */}
+      {/* ================= FILTER CARD ================= */}
       <div style={styles.card}>
-        <select
-          style={styles.input}
-          onChange={(e) => setTeamId(e.target.value)}
-        >
-          <option value="">Select Team</option>
-          {teams.map((t) => (
-            <option key={t._id} value={t._id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
 
-        <div style={styles.row}>
-          <button style={styles.button} onClick={applyWeekly}>
+        {/* TOP ROW */}
+        <div style={styles.filterRow}>
+
+          {/* TEAM */}
+          <select
+            value={teamId}
+            onChange={(e) => setTeamId(e.target.value)}
+            style={styles.teamSelect}
+          >
+            <option value="">Select Team</option>
+            {teams.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+
+          {/* FROM DATE */}
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => {
+              setStartDate(e.target.value);
+              setActiveFilter("");
+            }}
+            style={styles.dateInput}
+          />
+
+          {/* TO DATE */}
+          <input
+            type="date"
+            value={endDate}
+            onChange={(e) => {
+              setEndDate(e.target.value);
+              setActiveFilter("");
+            }}
+            style={styles.dateInput}
+          />
+
+          {/* FILTER ICON */}
+          <button style={styles.filterBtn} onClick={fetchReport}>
+                    <FiFilter />
+                  </button>
+        </div>
+
+        {/* WEEK / MONTH */}
+        <div style={styles.weekRow}>
+          <button
+            style={
+              activeFilter === "week"
+                ? styles.activeBtn
+                : styles.secondaryBtn
+            }
+            onClick={applyWeekly}
+          >
             This Week
           </button>
 
-          <button style={styles.secondaryBtn} onClick={applyMonthly}>
+          <button
+            style={
+              activeFilter === "month"
+                ? styles.activeBtn
+                : styles.secondaryBtn
+            }
+            onClick={applyMonthly}
+          >
             This Month
           </button>
         </div>
-
-        <input
-          type="date"
-          style={styles.input}
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-        />
-
-        <input
-          type="date"
-          style={styles.input}
-          value={endDate}
-          onChange={(e) => setEndDate(e.target.value)}
-        />
-
-        <button style={styles.primaryBtn} onClick={() => fetchReport()}>
-          Generate Report
-        </button>
       </div>
 
-      {/* KPI CARDS */}
+      {/* ================= KPI ================= */}
       {data && (
         <div style={styles.kpiGrid}>
-          <div style={styles.kpiCard}>
-            <h4>Referrals</h4>
-            <p>{data?.totals?.totalReferrals || 0}</p>
-          </div>
-
-          <div style={styles.kpiCard}>
-            <h4>Visitors</h4>
-            <p>{data?.totals?.totalVisitors || 0}</p>
-          </div>
-
-          <div style={styles.kpiCard}>
-            <h4>TYFCB</h4>
-            <p>₹{data?.totals?.totalTYFCB || 0}</p>
-          </div>
+          <KPI title="Referrals" value={data.totals.totalReferrals} />
+          <KPI title="Visitors" value={data.totals.totalVisitors} />
+          <KPI title="TYFCB" value={`₹${data.totals.totalTYFCB}`} />
         </div>
       )}
 
       {/* LOADING */}
       {loading && <p style={styles.center}>Loading report...</p>}
 
-      {/* LINE CHART */}
+      {/* ================= LINE ================= */}
       {data && (
         <div style={styles.card}>
-          <h3 style={styles.title}>TYFCB Trend</h3>
-
+          <h3>TYFCB Trend</h3>
           <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={data?.chart || []}>
+            <LineChart data={data.chart}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="date" />
               <YAxis />
@@ -175,13 +189,12 @@ export default function Reports() {
         </div>
       )}
 
-      {/* BAR CHART */}
+      {/* ================= BAR ================= */}
       {data && (
         <div style={styles.card}>
-          <h3 style={styles.title}>Referrals vs Visitors</h3>
-
+          <h3>Referrals vs Visitors</h3>
           <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={data?.chart || []}>
+            <BarChart data={data.chart}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="date" />
               <YAxis />
@@ -196,13 +209,22 @@ export default function Reports() {
   );
 }
 
+/* KPI CARD */
+function KPI({ title, value }) {
+  return (
+    <div style={styles.kpiCard}>
+      <p style={{ margin: 0 }}>{title}</p>
+      <h3 style={{ margin: 0 }}>{value}</h3>
+    </div>
+  );
+}
+
 /* ================= STYLES ================= */
 const styles = {
   page: {
     minHeight: "100vh",
     background: "#f5f6fa",
     padding: 16,
-    color: "#111",
   },
 
   card: {
@@ -214,27 +236,55 @@ const styles = {
     padding: 16,
   },
 
-  input: {
-    width: "100%",
+  filterRow: {
+    display: "flex",
+    gap: 10,
+    alignItems: "center",
+    flexWrap: "wrap",
+  },
+
+  teamSelect: {
+    flex: 2,
+    minWidth: 180,
     padding: 10,
-    marginBottom: 10,
     borderRadius: 8,
     border: "1px solid #ddd",
   },
 
-  row: {
-    display: "flex",
-    gap: 10,
-    marginBottom: 10,
+  dateInput: {
+    flex: 1,
+    minWidth: 140,
+    padding: 10,
+    borderRadius: 8,
+    border: "1px solid #ddd",
   },
 
-  button: {
+  filterBtn: {
+    background: "#2b1247",
+    color: "#fff",
+    border: "none",
+    padding: "10px 14px",
+    borderRadius: 8,
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  weekRow: {
+    display: "flex",
+    gap: 10,
+    marginTop: 12,
+  },
+
+  activeBtn: {
     flex: 1,
     padding: 10,
     background: "#2b1247",
     color: "#fff",
     border: "none",
     borderRadius: 8,
+    fontWeight: 600,
     cursor: "pointer",
   },
 
@@ -242,21 +292,9 @@ const styles = {
     flex: 1,
     padding: 10,
     background: "#e5e7eb",
-    color: "#111",
     border: "none",
     borderRadius: 8,
     cursor: "pointer",
-  },
-
-  primaryBtn: {
-    width: "100%",
-    padding: 12,
-    background: "#2b1247",
-    color: "#fff",
-    border: "none",
-    borderRadius: 8,
-    cursor: "pointer",
-    fontWeight: 600,
   },
 
   kpiGrid: {
@@ -269,19 +307,14 @@ const styles = {
 
   kpiCard: {
     background: "#fff",
-    border: "1px solid #e5e7eb",
-    borderRadius: 12,
     padding: 12,
+    borderRadius: 10,
+    border: "1px solid #e5e7eb",
     textAlign: "center",
-  },
-
-  title: {
-    marginBottom: 10,
   },
 
   center: {
     textAlign: "center",
     marginTop: 20,
-    color: "#666",
   },
 };

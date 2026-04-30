@@ -3,21 +3,6 @@ const Referral = require("../models/Referral");
 const User = require("../models/User");
 const mongoose = require("mongoose");
 
-// exports.createTeam = async (req, res) => {
-//   try {
-//     const team = await Team.create({
-//       ...req.body,
-//        captain: new mongoose.Types.ObjectId(req.body.captain),
-//     });
-//     res.status(201).json(team);
-//   } catch (error) {
-//     res.status(500).json({
-//       message: "Create team failed",
-//       error: error.message,
-//     });
-//   }
-// };
-
 exports.createTeam = async (req, res) => {
   try {
     const team = await Team.create({
@@ -48,8 +33,6 @@ exports.getTeams = async (req, res) => {
 
     const { role, id: userId } = req.user;
 
-    console.log("LOGGED USER:", userId);
-
     const objectId = new mongoose.Types.ObjectId(userId);
 
     let filter = {};
@@ -61,8 +44,6 @@ exports.getTeams = async (req, res) => {
     } else if (role === "MEMBER") {
       filter = { "members.user": objectId };
     }
-
-    console.log("FINAL FILTER:", filter);
 
     const teams = await Team.find(filter)
       .populate("captain", "name")
@@ -81,6 +62,47 @@ exports.getTeams = async (req, res) => {
       message: "Fetch teams failed",
       error: error.message,
     });
+  }
+};
+
+// exports.getAllTeams = async (req, res) => {
+//   try {
+//     const { role, id: userId } = req.user;
+//     const objectId = new mongoose.Types.ObjectId(userId);
+
+//     let filter = {};
+
+//     if (role === "CAPTAIN") {
+//       filter = { captain: objectId };
+//     } else if (role === "MEMBER") {
+//       filter = { "members.user": objectId };
+//     }
+
+//     const teams = await Team.find(filter).select("name");
+
+//     res.json(teams);
+//   } catch (err) {
+//     res.status(500).json({ message: err.message });
+//   }
+// };
+
+exports.getAllTeams = async (req, res) => {
+  try {
+    const { role, id } = req.user;
+
+    let filter = {};
+
+    if (role === "CAPTAIN") {
+      filter = { captain: id };
+    } else if (role === "MEMBER") {
+      filter = { "members.user": id };
+    }
+
+    const teams = await Team.find(filter).select("name");
+
+    res.json({ data: teams }); // ✅ no limit
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 
@@ -329,7 +351,7 @@ exports.getMembers = async (req, res) => {
     res.json(team.members);
   } catch (error) {
     res.status(500).json({
-      message: "Fetch failed",
+      message: "Fetch members failed",
       error: error.message,
     });
   }
@@ -338,13 +360,14 @@ exports.getMembers = async (req, res) => {
 exports.createCaptain = async (req, res) => {
   try {
     const { name, mobile, email } = req.body;
-    if (!name || !mobile || !email) {
+    if (!name || !mobile) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
     let user = await User.findOne({ mobile });
     if (user) {
       user.role = "CAPTAIN";
+      if (email) user.email = email;
       await user.save();
 
       return res.json({
@@ -356,7 +379,7 @@ exports.createCaptain = async (req, res) => {
     user = await User.create({
       name,
       mobile: mobile.trim(),
-      email,
+      email: email || null,
       role: "CAPTAIN",
     });
 
@@ -364,9 +387,89 @@ exports.createCaptain = async (req, res) => {
       message: "Captain created successfully",
       user,
     });
+    console.log("Creating captain:", req.body);
   } catch (error) {
     res.status(500).json({
       message: "Create captain failed",
+      error: error.message,
+    });
+  }
+};
+
+exports.getCaptains = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const skip = (page - 1) * limit;
+    const total = await User.countDocuments({role: "CAPTAIN"});
+    const captains = await User.find({ role: "CAPTAIN" })
+    .skip(skip)
+    .limit(limit)
+    .sort({ createdAt: -1 });
+    res.json({
+      captains,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Fetch captains failed",
+      error: error.message,
+    });
+  }
+};
+
+exports.updateCaptain = async (req, res) => {
+  try {
+    const { name, mobile, email } = req.body;
+
+    const captain = await User.findById(req.params.id);
+
+    if (!captain) {
+      return res.status(404).json({ message: "Captain not found" });
+    }
+
+    if (captain.role !== "CAPTAIN") {
+      return res.status(400).json({ message: "User is not a captain" });
+    }
+
+    if(name) captain.name = name;
+    if(mobile) captain.mobile = mobile;
+    if(email) captain.email = email;
+    await captain.save();
+    res.json({
+      message: "Captain updated successfully",
+      user: captain,
+    });
+
+    alert("Captain updated successfully");
+  } catch (error) {
+    res.status(500).json({
+      message: "Update captain failed",
+      error: error.message,
+    });
+  }
+};
+
+exports.deleteCaptain = async (req, res) => {
+  try {
+    const captain = await User.findById(req.params.id);
+    if (!captain) {
+      return res.status(404).json({ message: "Captain not found" });
+    }
+
+    if (captain.role !== "CAPTAIN") {
+      return res.status(400).json({ message: "User is not a captain" });
+    }
+    
+    captain.role = "MEMBER";
+    await captain.save();
+    res.json({ message: "Captain deleted to member", user: captain });
+  } catch (error) {
+    res.status(500).json({
+      message: "Delete captain failed",
       error: error.message,
     });
   }

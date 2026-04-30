@@ -1,45 +1,3 @@
-// const router = require("express").Router();
-// const auth = require("../middleware/auth.middleware");
-
-// const {
-//     createTeam,
-//     getTeams,
-//     getTeamById,
-//     updateTeam,
-//     deleteTeam,
-//     assignCaptain,
-//     addMember,
-//     removeMember,
-//     createCaptain,
-//     getMembers,
-//     updateMember,
-//     createMember,
-//     getTeamMembers
-// } = require("../controllers/team.controller");
-
-// import { protect } from "../middleware/authMiddleware.js";
-// import { authorizeRoles } from "../middleware/roleMiddleware.js";
-
-// router.get("/", auth, getTeams);
-// router.post("/", auth, createTeam);
-
-// router.get("/:id", auth, getTeamById);
-// router.put("/:id", auth, updateTeam);
-// router.delete("/:id", auth, deleteTeam);
-
-// router.post("/create-captain", auth, createCaptain);
-// router.post("/assign-captain", auth, assignCaptain);
-
-// router.post("/member/create", auth, createMember)
-// router.post("/add-member", auth, addMember);
-// router.post("/member/remove-member", auth, removeMember);
-
-// router.get("/:id/members", auth, getTeamMembers);
-// router.get("/:id/members", auth, getMembers);
-// router.put("/member/:userId", auth, updateMember);
-
-// module.exports = router;
-
 const router = require("express").Router();
 
 const auth = require("../middleware/auth.middleware");
@@ -58,66 +16,46 @@ const {
   getMembers,
   updateMember,
   createMember,
+  getCaptains,
   getTeamMembers,
+  updateCaptain,
+  deleteCaptain,
+  getAllTeams,
 } = require("../controllers/team.controller");
-
-
-// =======================
-// TEAM CRUD
-// =======================
-router.get(
-  "/",
-  auth,
-  authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"),
-  getTeams
-);
-
-router.post(
-  "/",
-  auth,
-  authorizeRoles("ADMIN", "CAPTAIN"),
-  createTeam
-);
-
-router.get(
-  "/:id",
-  auth,
-  authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"),
-  getTeamById
-);
-
-router.put(
-  "/:id",
-  auth,
-  authorizeRoles("ADMIN", "CAPTAIN"),
-  updateTeam
-);
-
-router.delete(
-  "/:id",
-  auth,
-  authorizeRoles("ADMIN"),
-  deleteTeam
-);
-
 
 // =======================
 // CAPTAIN MANAGEMENT
 // =======================
-router.post(
-  "/captain-create",
+router.post("/captain-create", auth, authorizeRoles("ADMIN"), createCaptain);
+
+router.get("/captains", auth, authorizeRoles("ADMIN", "CAPTAIN"), getCaptains);
+
+router.post("/captain-create", auth, authorizeRoles("ADMIN"), createCaptain);
+
+router.post("/assign-captain", auth, authorizeRoles("ADMIN"), assignCaptain);
+
+router.put("/captain/:id", auth, authorizeRoles("ADMIN", "CAPTAIN"), updateCaptain);
+
+router.delete("/captain/:id", auth, authorizeRoles("ADMIN", "CAPTAIN"), deleteCaptain);
+// =======================
+// TEAM CRUD
+// =======================
+router.get("/", auth, authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"), getTeams);
+
+router.post("/", auth, authorizeRoles("ADMIN", "CAPTAIN"), createTeam);
+
+router.get("/team-dropdown", auth, authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"), getAllTeams);
+
+router.get(
+  "/:id",
   auth,
-  authorizeRoles("ADMIN"),
-  createCaptain
+  authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"),
+  getTeamById,
 );
 
-router.post(
-  "/assign-captain",
-  auth,
-  authorizeRoles("ADMIN"),
-  assignCaptain
-);
+router.put("/:id", auth, authorizeRoles("ADMIN", "CAPTAIN"), updateTeam);
 
+router.delete("/:id", auth, authorizeRoles("ADMIN"), deleteTeam);
 
 // =======================
 // MEMBER MANAGEMENT
@@ -126,30 +64,24 @@ router.post(
   "/member/create",
   auth,
   authorizeRoles("ADMIN", "CAPTAIN"),
-  createMember
+  createMember,
 );
 
-router.post(
-  "/add-member",
-  auth,
-  authorizeRoles("ADMIN", "CAPTAIN"),
-  addMember
-);
+router.post("/add-member", auth, authorizeRoles("ADMIN", "CAPTAIN"), addMember);
 
 router.post(
   "/member/remove-member",
   auth,
   authorizeRoles("ADMIN", "CAPTAIN"),
-  removeMember
+  removeMember,
 );
 
 router.put(
   "/member/:userId",
   auth,
   authorizeRoles("ADMIN", "CAPTAIN"),
-  updateMember
+  updateMember,
 );
-
 
 // =======================
 // TEAM MEMBERS
@@ -158,7 +90,7 @@ router.get(
   "/:id/members",
   auth,
   authorizeRoles("ADMIN", "CAPTAIN", "MEMBER"),
-  getTeamMembers
+  getTeamMembers,
 );
 
 module.exports = router;

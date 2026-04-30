@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import Navbar from "../components/Navbar";
 import { useNavigate } from "react-router-dom";
+import { FiFilter } from "react-icons/fi"; // ✅ filter icon
 
 export default function Dashboard() {
   const user = JSON.parse(localStorage.getItem("user") || "null");
@@ -30,37 +31,63 @@ export default function Dashboard() {
     chart: [],
   });
 
+  const [teams, setTeams] = useState([]);
   const [teamId, setTeamId] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
   const navigate = useNavigate();
 
-  const COLORS = ["#2b1247", "#10b981"];
-
-  useEffect(() => {
-    fetchReport();
-  }, []);
-
+  /* ================= FETCH REPORT ================= */
   const fetchReport = async () => {
     try {
       const res = await API.get("/report/dashboard", {
         params: { teamId, startDate, endDate },
       });
-      setReport(res.data || {
-        totals: {
-          totalReferrals: 0,
-          totalVisitors: 0,
-          totalTYFCB: 0,
-          meetingCount: 0,
-          teamCount: 0,
-        },
-        chart: [],
-      });
+
+      setReport(
+        res.data || {
+          totals: {
+            totalReferrals: 0,
+            totalVisitors: 0,
+            totalTYFCB: 0,
+            meetingCount: 0,
+            teamCount: 0,
+          },
+          chart: [],
+        }
+      );
     } catch (err) {
-      console.log(err);
+      console.log("REPORT ERROR", err);
     }
   };
+
+  /* ================= FETCH TEAMS ================= */
+  const fetchTeams = async () => {
+    try {
+      const res = await API.get("/team/team-dropdown");
+
+      const teamList = res.data.data || [];
+
+      setTeams(teamList);
+
+      if (teamList.length > 0) {
+        setTeamId(teamList[0]._id);
+      }
+    } catch (err) {
+      console.log("TEAM ERROR", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchTeams();
+  }, []);
+
+  useEffect(() => {
+    if (teamId) {
+      fetchReport();
+    }
+  }, [teamId, startDate, endDate]);
 
   return (
     <div style={styles.page}>
@@ -81,36 +108,47 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* FILTER CARD */}
+      {/* ================= FILTER UI ================= */}
       <div style={styles.card}>
-        <input
-          placeholder="Team ID"
-          value={teamId}
-          onChange={(e) => setTeamId(e.target.value)}
-          style={styles.input}
-        />
+        <div style={styles.filterRow}>
+          {/* TEAM */}
+          <select
+            value={teamId}
+            onChange={(e) => setTeamId(e.target.value)}
+            style={styles.select}
+          >
+            <option value="">Select Team</option>
+            {teams.map((t) => (
+              <option key={t._id} value={t._id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
 
-        <div style={styles.row}>
+          {/* FROM DATE */}
           <input
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            style={styles.input}
+            style={styles.dateInput}
           />
+
+          {/* TO DATE */}
           <input
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            style={styles.input}
+            style={styles.dateInput}
           />
-        </div>
 
-        <button style={styles.buttonFull} onClick={fetchReport}>
-          Apply Filter
-        </button>
+          {/* FILTER BUTTON */}
+          <button style={styles.filterBtn} onClick={fetchReport}>
+            <FiFilter />
+          </button>
+        </div>
       </div>
 
-      {/* KPI GRID */}
+      {/* ================= KPI ================= */}
       <div style={styles.grid}>
         <Card title="Referrals" value={report.totals.totalReferrals} />
         <Card title="Visitors" value={report.totals.totalVisitors} />
@@ -119,7 +157,7 @@ export default function Dashboard() {
         <Card title="Teams" value={report.totals.teamCount} />
       </div>
 
-      {/* CHARTS */}
+      {/* ================= CHARTS ================= */}
       <div style={styles.chartGrid}>
         {/* PIE */}
         <div style={styles.card}>
@@ -143,10 +181,7 @@ export default function Dashboard() {
                   },
                 ]}
                 dataKey="value"
-                cx="50%"
-                cy="50%"
                 outerRadius={90}
-                label
               >
                 <Cell fill="#2b1247" />
                 <Cell fill="#10b981" />
@@ -193,13 +228,12 @@ export default function Dashboard() {
   );
 }
 
-/* ================= CLEAN UI STYLES ================= */
+/* ================= STYLES ================= */
 const styles = {
   page: {
     minHeight: "100vh",
     background: "#f5f6fa",
     padding: 16,
-    color: "#111",
   },
 
   header: {
@@ -210,7 +244,6 @@ const styles = {
   },
 
   subText: {
-    margin: 0,
     fontSize: 13,
     color: "#666",
   },
@@ -220,17 +253,6 @@ const styles = {
     color: "#fff",
     border: "none",
     padding: "10px 14px",
-    borderRadius: 8,
-    cursor: "pointer",
-    fontWeight: 600,
-  },
-
-  buttonFull: {
-    width: "100%",
-    background: "#2b1247",
-    color: "#fff",
-    border: "none",
-    padding: 10,
     borderRadius: 8,
     cursor: "pointer",
   },
@@ -243,25 +265,45 @@ const styles = {
     marginBottom: 14,
   },
 
-  input: {
-    width: "100%",
-    padding: 10,
-    marginBottom: 10,
-    borderRadius: 8,
-    border: "1px solid #ddd",
-    outline: "none",
-  },
-
-  row: {
+  filterRow: {
     display: "flex",
     gap: 10,
+    flexWrap: "wrap",
+    alignItems: "center",
+  },
+
+  select: {
+    flex: 2,
+    padding: 10,
+    borderRadius: 8,
+    border: "1px solid #ddd",
+    minWidth: 160,
+  },
+
+  dateInput: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    border: "1px solid #ddd",
+    minWidth: 140,
+  },
+
+  filterBtn: {
+    padding: "10px 12px",
+    background: "#2b1247",
+    color: "#fff",
+    border: "none",
+    borderRadius: 8,
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   grid: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
     gap: 12,
-    marginBottom: 14,
   },
 
   chartGrid: {
@@ -285,8 +327,8 @@ const styles = {
 function Card({ title, value }) {
   return (
     <div style={styles.card}>
-      <p style={{ margin: 0, fontSize: 12, color: "#666" }}>{title}</p>
-      <h3 style={{ margin: 0 }}>{value}</h3>
+      <p style={{ fontSize: 12, color: "#666" }}>{title}</p>
+      <h3>{value}</h3>
     </div>
   );
 }
